@@ -99,3 +99,15 @@ footer span:last-child { margin-left: auto; }
   .login-aside { display: none; }
   .login-page { padding: 2rem 5%; min-height: 65vh; }
 }
+
+.workspace-section { margin-top: 3rem; }
+.workspace-form { display: grid; gap: 1rem; max-width: 42rem; }
+.workspace-form label { display: grid; gap: .35rem; font-weight: 600; }
+.workspace-form textarea { padding: .7rem; border: 1px solid #52665d; border-radius: .5rem; font: inherit; resize: vertical; }
+.workspace-form fieldset { display: grid; gap: .75rem; border: 1px solid #d2ddd4; border-radius: .5rem; padding: 1rem; }
+.workspace-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.workspace-actions .button-secondary { background: #f9faf7; color: #1d352b; }
+.campaign-public h1 { font-size: clamp(2.2rem, 6vw, 4rem); }
+.campaign-public article { margin: 2rem 0; }
+.campaign-milestones { margin-top: 1rem; }
+.campaign-milestones li { justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }

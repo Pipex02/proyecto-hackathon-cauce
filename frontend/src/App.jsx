@@ -1,5 +1,6 @@
 import React from 'react';
 import Acceso from './Acceso.jsx';
+import CampanaPublica from './Campana.jsx';
 import logo from './assets/logo-cauce.jpeg';
 
 const etapas = [
@@ -11,6 +12,7 @@ const etapas = [
 ];
 
 export default function App() {
+  const slug = window.location.pathname.match(/^\/campanas\/([a-z0-9-]+)\/?$/)?.[1];
   const privada = ["/login", "/panel"].includes(window.location.pathname);
   return (
     <>
@@ -20,10 +22,10 @@ export default function App() {
           <span className="brand-icon"><img src={logo} alt="" /></span>
           <span className="brand-name">cauce<span>.</span></span>
         </a>
-        {privada ? <a className="volver" href="/">Volver al inicio</a> : <nav aria-label="Navegación principal"><a href="#inicio">Inicio</a><a href="#recorrido">El recorrido</a><a href="#ejemplo">Campaña de ejemplo</a><a href="/login">Ingresar</a></nav>}
+        {privada || slug ? <a className="volver" href="/">Volver al inicio</a> : <nav aria-label="Navegación principal"><a href="#inicio">Inicio</a><a href="#recorrido">El recorrido</a><a href="#ejemplo">Campaña de ejemplo</a><a href="/login">Ingresar</a></nav>}
         <span className="event-label">Bloque Solidario · Reto Renova</span>
       </header>
-      {privada ? <Acceso /> : <main id="contenido">
+      {privada ? <Acceso /> : slug ? <CampanaPublica slug={slug} /> : <main id="contenido">
         <section className="hero" id="inicio">
           <div className="hero-copy">
             <p className="eyebrow">Una iniciativa para el Atlántico</p>

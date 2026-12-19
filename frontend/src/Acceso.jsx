@@ -1,16 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import { EstadoRenova, RevisionesFundacion } from './Renova.jsx';
+import { BorradorCampana } from './Campana.jsx';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const auth = url && key ? createClient(url, key).auth : null;
 const roles = { organizacion: 'Organización', fundacion: 'Fundación', donante: 'Donante' };
 
-async function api(path, method = 'GET') {
+async function api(path, method = 'GET', body) {
   const { data: { session } } = await auth.getSession();
   if (!session) throw new Error('Tu sesión terminó. Inicia sesión de nuevo.');
   const res = await fetch('/api/' + path, {
-    method, headers: { Authorization: 'Bearer ' + session.access_token }
+    method,
+    headers: {
+      Authorization: 'Bearer ' + session.access_token,
+      ...(body && { 'Content-Type': 'application/json' })
+    },
+    body: body ? JSON.stringify(body) : undefined
   });
   if (!res.headers.get('content-type')?.includes('application/json')) {
     throw new Error('El servicio de Cauce no está disponible. Vuelve a intentarlo en un momento.');
@@ -20,10 +27,23 @@ async function api(path, method = 'GET') {
   return data;
 }
 
+async function cargarPanel() {
+  const { rol } = await api('me');
+  if (rol === 'organizacion') {
+    const [items, revisiones, campanas] = await Promise.all([
+      api('training'), api('renova/reviews'), api('campaigns')
+    ]);
+    return { rol, items, revisiones, campanas };
+  }
+  if (rol === 'fundacion') return { rol, revisiones: await api('renova/reviews') };
+  return { rol };
+}
+
 export default function Acceso() {
   const [session, setSession] = useState(undefined);
   const [panel, setPanel] = useState(null);
   const [error, setError] = useState('');
+  const [mensaje, setMensaje] = useState('');
   const [busy, setBusy] = useState(false);
   const [intento, setIntento] = useState(0);
   const [visible, setVisible] = useState(false);
@@ -40,18 +60,17 @@ export default function Acceso() {
     let active = true;
     setPanel(null);
     setError('');
-    if (session) (async () => {
-      const { rol } = await api('me');
-      const items = rol === 'organizacion' ? await api('training')
-        : rol === 'fundacion' ? await api('renova/reviews') : [];
-      if (active) setPanel({ rol, items });
-    })().catch(e => active && setError(e.message));
+    setMensaje('');
+    if (session) cargarPanel()
+      .then(result => { if (active) setPanel(result); })
+      .catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [session, intento]);
 
   async function run(action) {
     setBusy(true);
     setError('');
+    setMensaje('');
     try { await action(); } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
@@ -68,7 +87,35 @@ export default function Acceso() {
   function completar(codigo) {
     run(async () => {
       await api('training/modules/' + codigo + '/completion', 'PUT');
-      setPanel({ rol: 'organizacion', items: await api('training') });
+      setPanel(await cargarPanel());
+    });
+  }
+
+  function revisar(id, decision, nota) {
+    run(async () => {
+      await api('renova/reviews/' + id + '/decision', 'POST', { decision, nota });
+      setPanel(await cargarPanel());
+      setMensaje(decision === 'aprobada' ? 'Sello Renova otorgado.' : 'La organización ya puede consultar los ajustes.');
+    });
+  }
+
+  function reenviar() {
+    run(async () => {
+      await api('renova/reviews', 'POST');
+      setPanel(await cargarPanel());
+      setMensaje('La solicitud volvió a la lista de revisión.');
+    });
+  }
+
+  function guardarCampana(id, body, publicar) {
+    run(async () => {
+      await api('campaigns/' + id, 'PATCH', body);
+      setPanel(await cargarPanel());
+      if (publicar) {
+        await api('campaigns/' + id + '/publish', 'POST');
+        setPanel(await cargarPanel());
+      }
+      setMensaje(publicar ? 'Campaña publicada.' : 'Borrador guardado.');
     });
   }
 
@@ -115,11 +162,13 @@ export default function Acceso() {
       {panel.items.map(m => <article key={m.codigo}><h3>{m.titulo}</h3><p>{m.objetivo}</p>
         {m.finalizaciones.length ? 'Completado' : <button disabled={busy} onClick={() => completar(m.codigo)}>Marcar como completado</button>}
       </article>)}
+      <EstadoRenova revisiones={panel.revisiones} busy={busy} enviar={reenviar} />
+      {panel.campanas.map(campana => <BorradorCampana key={campana.id} campana={campana}
+        habilitada={panel.revisiones.some(r => r.estado === 'aprobada')} busy={busy} guardar={guardarCampana} />)}
     </>}
-    {panel?.rol === 'fundacion' && <><h3>Revisiones Renova pendientes</h3>
-      {panel.items.length ? panel.items.map(r => <p key={r.id}>{r.organizaciones.nombre} · Pendiente</p>) : <p>Aún no hay revisiones pendientes.</p>}
-    </>}
-    {panel?.rol === 'donante' && <a href="/#ejemplo">Ver la campaña de ejemplo</a>}
+    {panel?.rol === 'fundacion' && <RevisionesFundacion revisiones={panel.revisiones} busy={busy} decidir={revisar} />}
+    {panel?.rol === 'donante' && <a href="/campanas/tambores-y-sonido">Ver campaña de tambores y sonido</a>}
+    {mensaje && <p role="status">{mensaje}</p>}
     {error && <p role="alert">{error}</p>}
     {error && !panel && <button onClick={() => setIntento(i => i + 1)}>Reintentar</button>}
   </main>;

@@ -27,7 +27,7 @@ Monorepositorio con frontend React y backend Node.js modular; Supabase para dato
 
 ## Estado
 
-La portada enlaza al acceso mediante Supabase Auth. El primer tramo incluye capacitación y consulta de revisiones pendientes. La aprobación del sello, las campañas editables y el escrow están pendientes.
+La portada enlaza al acceso mediante Supabase Auth. El demo incluye capacitación, revisión y Sello Renova, y un borrador editable que la organización puede publicar. El escrow está pendiente.
 
 ## Desarrollo local
 
@@ -59,3 +59,8 @@ node --env-file=.env scripts/prepararDemo.js
 El script guarda los accesos ficticios en backend/.env.demo, ignorado por Git.
 Las peticiones normales usan la clave publicable y el token del usuario.
 Al completar el tercer módulo, la fundación puede consultar la revisión pendiente.
+
+La fundación puede pedir ajustes con una observación. La organización la consulta
+en su panel y vuelve a solicitar revisión. Al otorgar el Sello Renova, la
+organización puede editar el borrador. La publicación comprueba que los tres
+hitos sumen la meta y habilita el enlace público en `/campanas/tambores-y-sonido`.
