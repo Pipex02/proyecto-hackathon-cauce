@@ -1,4 +1,5 @@
 import React from 'react';
+import Acceso from './Acceso.jsx';
 import logo from './assets/logo-cauce.jpeg';
 
 const etapas = [
@@ -10,18 +11,19 @@ const etapas = [
 ];
 
 export default function App() {
+  const privada = ["/login", "/panel"].includes(window.location.pathname);
   return (
     <>
       <a className="skip-link" href="#contenido">Saltar al contenido</a>
       <header className="header">
-        <a className="brand" href="#inicio" aria-label="Cauce, inicio">
+        <a className="brand" href="/" aria-label="Cauce, inicio">
           <span className="brand-icon"><img src={logo} alt="" /></span>
           <span className="brand-name">cauce<span>.</span></span>
         </a>
-        <nav aria-label="Navegación principal"><a href="#inicio">Inicio</a><a href="#recorrido">El recorrido</a><a href="#ejemplo">Campaña de ejemplo</a></nav>
+        {privada ? <a className="volver" href="/">Volver al inicio</a> : <nav aria-label="Navegación principal"><a href="#inicio">Inicio</a><a href="#recorrido">El recorrido</a><a href="#ejemplo">Campaña de ejemplo</a><a href="/login">Ingresar</a></nav>}
         <span className="event-label">Bloque Solidario · Reto Renova</span>
       </header>
-      <main id="contenido">
+      {privada ? <Acceso /> : <main id="contenido">
         <section className="hero" id="inicio">
           <div className="hero-copy">
             <p className="eyebrow">Una iniciativa para el Atlántico</p>
@@ -48,7 +50,7 @@ export default function App() {
           <div className="journey-intro"><p className="eyebrow">De la formación al impacto</p><h2 id="journey-title">Un camino compartido.</h2><p>Organización, fundación y donantes participan en cada paso.</p><p className="journey-note">Este recorrido es la visión del proyecto; sus funciones aún están en construcción.</p></div>
           <ol>{etapas.map(([numero, titulo, descripcion]) => <li key={numero}><span className="step-number">{numero}</span><div><h3>{titulo}</h3><p>{descripcion}</p></div></li>)}</ol>
         </section>
-      </main>
+      </main>}
       <footer><span className="footer-brand">cauce<span>.</span></span><span>Construyendo confianza para transformar comunidades.</span><span>Bloque Solidario · Reciclando Sonrisas</span></footer>
     </>
   );

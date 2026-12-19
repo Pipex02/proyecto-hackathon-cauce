@@ -27,11 +27,11 @@ Monorepositorio con frontend React y backend Node.js modular; Supabase para dato
 
 ## Estado
 
-Base inicial con una página informativa y un endpoint de salud. El recorrido es una propuesta, no un flujo funcional: Supabase, autenticación, escrow, Stellar, wallet y despliegue aún no están implementados.
+La portada enlaza al acceso mediante Supabase Auth. El primer tramo incluye capacitación y consulta de revisiones pendientes. La aprobación del sello, las campañas editables y el escrow están pendientes.
 
 ## Desarrollo local
 
-Se requiere Node.js 20.19+ o 22.12+ y npm. Desde la raíz:
+Se requiere Node.js 22.12 o posterior y npm. Desde la raíz:
 
 ```sh
 npm install
@@ -41,3 +41,21 @@ npm run dev:backend
 En otra terminal, ejecutar `npm run dev:frontend` y abrir la dirección que indique Vite. El backend escucha por defecto en el puerto 3001; `GET http://localhost:3001/health` responde con su estado. Para cambiar el puerto, exportar `PORT` antes de iniciar el servidor; `backend/.env.example` documenta el valor de ejemplo y no se carga automáticamente.
 
 Para comprobar la compilación del frontend: `npm run build`.
+
+## Acceso y capacitación Renova
+
+Con Node 22.12 o posterior, configurar las variables de los archivos de ejemplo en
+frontend/.env.local y backend/.env. Iniciar ambos servidores con los scripts de
+desarrollo. Vite reenvía /api al puerto 3001. Abrir «Ingresar» en la portada.
+
+La migración de supabase/migrations crea los módulos y la revisión automática.
+Para aprovisionar las cuentas de un proyecto que ya tenga la migración, configurar
+SUPABASE_SECRET_KEY únicamente para la tarea administrativa y ejecutar desde backend:
+
+```sh
+node --env-file=.env scripts/prepararDemo.js
+```
+
+El script guarda los accesos ficticios en backend/.env.demo, ignorado por Git.
+Las peticiones normales usan la clave publicable y el token del usuario.
+Al completar el tercer módulo, la fundación puede consultar la revisión pendiente.
