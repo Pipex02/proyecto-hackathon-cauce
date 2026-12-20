@@ -13,6 +13,13 @@
       "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
       "source": "supabase/agent-skills",
       "sourceType": "github"
+    },
+    "trustless-work-dev": {
+      "commit": "061efb33ed1b0097edd75e5b4fef3c5c8f7c3e39",
+      "computedHash": "24c73d3fcd8ac9e1322e298c589d45bcb7e0852221d5c33b55208549ed1eee12",
+      "skillPath": "trustless-work-dev/SKILL.md",
+      "source": "Trustless-Work/trustlesswork-skill",
+      "sourceType": "github"
     }
   },
   "version": 2

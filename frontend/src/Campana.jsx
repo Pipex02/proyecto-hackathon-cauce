@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Testnet from './Testnet.jsx';
 
 const formato = new Intl.NumberFormat('es-CO');
 const moneda = valor => '$' + formato.format(valor) + ' COP';
@@ -84,7 +85,8 @@ export default function CampanaPublica({ slug }) {
             <strong>{moneda(campana.meta_cop)}</strong>
             <Hitos hitos={campana.hitos} />
           </article>
-          <p>Presupuesto ilustrativo. Los aportes de prueba estarán disponibles cuando se conecte Stellar Testnet.</p>
+          <p>Presupuesto ilustrativo en COP.</p>
+          <Testnet slug={slug} rol="visitante" />
         </>}
   </main>;
 }

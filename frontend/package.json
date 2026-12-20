@@ -8,6 +8,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@stellar/freighter-api": "6.0.2",
     "@supabase/supabase-js": "2.120.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

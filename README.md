@@ -27,7 +27,7 @@ Monorepositorio con frontend React y backend Node.js modular; Supabase para dato
 
 ## Estado
 
-La portada enlaza al acceso mediante Supabase Auth. El demo incluye capacitación, revisión y Sello Renova, y un borrador editable que la organización puede publicar. El escrow está pendiente.
+La portada enlaza al acceso mediante Supabase Auth. El demo incluye capacitación, revisión y Sello Renova, y un borrador editable que la organización puede publicar. La evidencia ficticia se revisa en la aplicación. El escrow requiere configurar y verificar las firmas en Testnet.
 
 ## Desarrollo local
 
@@ -64,3 +64,33 @@ La fundación puede pedir ajustes con una observación. La organización la cons
 en su panel y vuelve a solicitar revisión. Al otorgar el Sello Renova, la
 organización puede editar el borrador. La publicación comprueba que los tres
 hitos sumen la meta y habilita el enlace público en `/campanas/tambores-y-sonido`.
+
+## Evidencia y escrow en Stellar Testnet
+
+Tras publicar la campaña, la organización elige un ejemplo de evidencia y
+añade una descripción ficticia. La fundación puede pedir una corrección o
+validar la entrega. Esa validación queda en Supabase. Para marcar el hito en
+Stellar se utiliza solo una referencia sintética, sin subir la descripción.
+
+Para habilitar las operaciones, configura en `backend/.env` la clave
+`TRUSTLESS_WORK_API_KEY` del [BackOffice de Trustless Work](https://docs.trustlesswork.com/trustless-work/introduction/developer-resources/request-api-key)
+y las direcciones públicas `STELLAR_FOUNDATION_ADDRESS` y
+`STELLAR_ORGANIZATION_ADDRESS` de dos wallets de Testnet. Reinicia el backend
+después de editar el archivo. La clave de Supabase ya usada para aprovisionar
+las cuentas se usa en el servidor para registrar las transacciones verificadas.
+
+Usa wallets con XLM de prueba para las comisiones. El donante y la organización
+necesitan la [trustline de USDC de Testnet](https://docs.trustlesswork.com/trustless-work/introduction/stellar-and-soroban-the-backbone-of-trustless-work/trustlines)
+para aportar y recibir. No hace falta compartir claves privadas.
+
+1. Desde el panel de fundación, conecta su wallet y firma la creación del escrow.
+2. Abre el enlace público, conecta la wallet donante y firma el aporte de 10 USDC
+   de prueba. El demo usa un aporte completo para los tres hitos de 5, 2,5 y 2,5.
+3. Una vez que la fundación valida la evidencia en Cauce, la organización conecta
+   su wallet y firma el registro del hito.
+4. La fundación firma la aprobación y luego la liberación como operaciones
+   separadas. Si una transacción sigue pendiente, consulta su estado antes de
+   pasar al siguiente paso.
+
+Cauce muestra los enlaces verificados por el RPC de Stellar para operaciones
+enviadas desde este recorrido. El presupuesto en COP se muestra por separado.

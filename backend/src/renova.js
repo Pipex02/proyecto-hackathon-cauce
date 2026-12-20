@@ -1,8 +1,8 @@
-const uuid = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
+export const uuid = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
 const decisionPath = new RegExp('^/renova/reviews/(' + uuid + ')/decision$', 'i');
 const campaignPath = new RegExp('^/campaigns/(' + uuid + ')(/publish)?$', 'i');
 
-async function readJson(request) {
+export async function readJson(request) {
   request.setEncoding('utf8');
   let text = '';
   for await (const chunk of request) {
@@ -12,7 +12,7 @@ async function readJson(request) {
   try { return JSON.parse(text); } catch { return null; }
 }
 
-async function mutate(db, functionName, args) {
+export async function mutate(db, functionName, args) {
   const { error } = await db.rpc(functionName, args);
   if (!error) return [200, { ok: true }];
   if (error.code === '42501') return [403, { error: 'No tienes permiso para realizar esta acción.' }];
@@ -21,7 +21,7 @@ async function mutate(db, functionName, args) {
   throw error;
 }
 
-function validText(value, max) {
+export function validText(value, max) {
   return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max;
 }
 
@@ -58,13 +58,15 @@ export async function renova(request, path, db, profile) {
 
   const campaign = path.match(campaignPath);
   if (path === '/campaigns' || campaign) {
-    if (profile.rol !== 'organizacion') return [403, { error: 'Acceso reservado a la organización.' }];
-    if (path === '/campaigns' && method === 'GET') {
-      const { data } = await db.from('campanas')
+    if (path === '/campaigns' && method === 'GET' && ['organizacion', 'fundacion'].includes(profile.rol)) {
+      let query = db.from('campanas')
         .select('id,slug,titulo,historia,meta_cop,publicada_en,hitos(posicion,entregable,presupuesto_cop)')
-        .order('posicion', { referencedTable: 'hitos' }).throwOnError();
+        .order('posicion', { referencedTable: 'hitos' });
+      if (profile.rol === 'fundacion') query = query.not('publicada_en', 'is', null);
+      const { data } = await query.throwOnError();
       return [200, data];
     }
+    if (profile.rol !== 'organizacion') return [403, { error: 'Acceso reservado a la organización.' }];
     if (campaign?.[2] && method === 'POST') return mutate(db, 'publicar_campana', { campana: campaign[1] });
     if (campaign && !campaign[2] && method === 'PATCH') {
       const body = await readJson(request);

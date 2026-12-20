@@ -111,3 +111,7 @@ footer span:last-child { margin-left: auto; }
 .campaign-public article { margin: 2rem 0; }
 .campaign-milestones { margin-top: 1rem; }
 .campaign-milestones li { justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
+
+.workspace-form select { padding: .7rem; border: 1px solid #52665d; border-radius: .5rem; font: inherit; background: white; }
+.testnet-panel li { align-items: center; flex-wrap: wrap; gap: .75rem; }
+.testnet-panel ul { padding: 0; }

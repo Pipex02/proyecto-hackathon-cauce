@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { EstadoRenova, RevisionesFundacion } from './Renova.jsx';
 import { BorradorCampana } from './Campana.jsx';
+import { EvidenciasFundacion, EvidenciasOrganizacion } from './Evidencias.jsx';
+import Testnet from './Testnet.jsx';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -30,12 +32,17 @@ async function api(path, method = 'GET', body) {
 async function cargarPanel() {
   const { rol } = await api('me');
   if (rol === 'organizacion') {
-    const [items, revisiones, campanas] = await Promise.all([
-      api('training'), api('renova/reviews'), api('campaigns')
+    const [items, revisiones, campanas, evidencias] = await Promise.all([
+      api('training'), api('renova/reviews'), api('campaigns'), api('evidence')
     ]);
-    return { rol, items, revisiones, campanas };
+    return { rol, items, revisiones, campanas, evidencias };
   }
-  if (rol === 'fundacion') return { rol, revisiones: await api('renova/reviews') };
+  if (rol === 'fundacion') {
+    const [revisiones, campanas, evidencias] = await Promise.all([
+      api('renova/reviews'), api('campaigns'), api('evidence')
+    ]);
+    return { rol, revisiones, campanas, evidencias };
+  }
   return { rol };
 }
 
@@ -119,6 +126,22 @@ export default function Acceso() {
     });
   }
 
+  function enviarEvidencia(body) {
+    run(async () => {
+      await api('evidence', 'POST', body);
+      setPanel(await cargarPanel());
+      setMensaje('Evidencia enviada a la fundación.');
+    });
+  }
+
+  function decidirEvidencia(id, decision, nota) {
+    run(async () => {
+      await api('evidence/' + id + '/decision', 'POST', { decision, nota });
+      setPanel(await cargarPanel());
+      setMensaje(decision === 'aprobada' ? 'Evidencia validada.' : 'Corrección solicitada.');
+    });
+  }
+
   if (!auth || session === undefined) {
     return <main id="contenido" className="acceso"><p role="status">{auth ? 'Consultando sesión…' : 'El acceso está pendiente de configuración.'}</p></main>;
   }
@@ -163,10 +186,26 @@ export default function Acceso() {
         {m.finalizaciones.length ? 'Completado' : <button disabled={busy} onClick={() => completar(m.codigo)}>Marcar como completado</button>}
       </article>)}
       <EstadoRenova revisiones={panel.revisiones} busy={busy} enviar={reenviar} />
-      {panel.campanas.map(campana => <BorradorCampana key={campana.id} campana={campana}
-        habilitada={panel.revisiones.some(r => r.estado === 'aprobada')} busy={busy} guardar={guardarCampana} />)}
+      {panel.campanas.map(campana => {
+        const evidencia = panel.evidencias.filter(e => e.campana_id === campana.id);
+        return <React.Fragment key={campana.id}>
+          <BorradorCampana campana={campana}
+            habilitada={panel.revisiones.some(r => r.estado === 'aprobada')} busy={busy} guardar={guardarCampana} />
+          {campana.publicada_en && <>
+            <EvidenciasOrganizacion campana={campana} evidencias={evidencia} busy={busy} enviar={enviarEvidencia} />
+            <Testnet slug={campana.slug} rol="organizacion" api={api} evidencias={evidencia} />
+          </>}
+        </React.Fragment>;
+      })}
     </>}
-    {panel?.rol === 'fundacion' && <RevisionesFundacion revisiones={panel.revisiones} busy={busy} decidir={revisar} />}
+    {panel?.rol === 'fundacion' && <>
+      <RevisionesFundacion revisiones={panel.revisiones} busy={busy} decidir={revisar} />
+      <EvidenciasFundacion evidencias={panel.evidencias.filter(e => e.estado === 'pendiente')} busy={busy} decidir={decidirEvidencia} />
+      {panel.campanas.map(c => <article key={c.id}>
+        <h2>{c.titulo}</h2>
+        <Testnet slug={c.slug} rol="fundacion" api={api} evidencias={panel.evidencias.filter(e => e.campana_id === c.id)} />
+      </article>)}
+    </>}
     {panel?.rol === 'donante' && <a href="/campanas/tambores-y-sonido">Ver campaña de tambores y sonido</a>}
     {mensaje && <p role="status">{mensaje}</p>}
     {error && <p role="alert">{error}</p>}
