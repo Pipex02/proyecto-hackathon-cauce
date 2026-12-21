@@ -22,7 +22,7 @@ function permite(accion, perfil, campana) {
 }
 
 async function registrarConfirmacion(db, op) {
-  const resultado = await confirmar(op.tx_hash);
+  const resultado = await confirmar(op.tx_hash, op.campana_id);
   if (resultado.estado === 'FAILED') {
     await db.from('operaciones_testnet').update({ estado: 'fallida' }).eq('id', op.id).eq('estado', 'enviada').throwOnError();
     return { estado: 'fallida', tx_hash: op.tx_hash };
@@ -161,6 +161,9 @@ export async function escrow(request, path, perfil) {
   } catch (error) {
     if (error instanceof TrustlessWorkError && [401, 403].includes(error.status)) {
       return [502, { error: 'Trustless Work rechazó la clave de API de Testnet. Revisa la configuración del backend.' }];
+    }
+    if (error instanceof TrustlessWorkError && error.motivo === 'trustline_plataforma') {
+      return [409, { error: 'Agrega USDC de Testnet a la wallet Fundación en Varial. Puede tener saldo cero.' }];
     }
     return [502, { error: 'Trustless Work no pudo preparar la operación. Revisa la wallet, el saldo y la configuración de Testnet.' }];
   }

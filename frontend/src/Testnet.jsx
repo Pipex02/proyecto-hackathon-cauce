@@ -95,6 +95,7 @@ export default function Testnet({ slug, rol, api = apiPublica, evidencias = [] }
   function control(accion, hito = 0) {
     if (confirmado(accion, hito)) return null;
     const espera = enProceso(accion, hito);
+    if (espera && espera.id === pendiente) return null;
     if (espera) return <button disabled={ocupado} type="button" onClick={() => comprobar(espera.id)}>Consultar {etapas[accion].toLowerCase()}</button>;
     return <button disabled={ocupado || Boolean(pendiente)} type="button" onClick={() => accionar(accion, hito)}>{etapas[accion]}</button>;
   }

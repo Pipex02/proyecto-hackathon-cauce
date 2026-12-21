@@ -7,9 +7,10 @@ const BASE = 'https://dev.api.trustlesswork.com';
 const stellar = new rpc.Server('https://soroban-testnet.stellar.org');
 
 export class TrustlessWorkError extends Error {
-  constructor(status) {
+  constructor(status, motivo) {
     super('Trustless Work devolvió HTTP ' + status);
     this.status = status;
+    this.motivo = motivo;
   }
 }
 
@@ -31,7 +32,13 @@ async function proveedor(path, body) {
     redirect: 'error',
     signal: AbortSignal.timeout(12000)
   });
-  if (!response.ok) throw new TrustlessWorkError(response.status);
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    const mensaje = typeof error?.message === 'string' ? error.message : '';
+    const motivo = response.status === 400 && mensaje.includes("role 'platformAddress'") &&
+      mensaje.includes('required asset') && mensaje.includes('USDC') ? 'trustline_plataforma' : null;
+    throw new TrustlessWorkError(response.status, motivo);
+  }
   return response.json();
 }
 
@@ -93,9 +100,13 @@ export async function enviar(signedXdr) {
   await proveedor('/helper/send-transaction', { signedXdr });
 }
 
-export async function confirmar(hash) {
+export async function confirmar(hash, campana) {
   const result = await stellar.getTransaction(hash);
   if (result.status !== rpc.Api.GetTransactionStatus.SUCCESS) return { estado: result.status };
   const valor = result.returnValue ? scValToNative(result.returnValue) : null;
-  return { estado: result.status, contrato: typeof valor === 'string' && StrKey.isValidContract(valor) ? valor : null };
+  // V1 devuelve la dirección y los datos del escrow al desplegar desde la fábrica.
+  const direccion = Array.isArray(valor)
+    ? (valor[1]?.engagement_id === campana ? valor[0] : null)
+    : valor;
+  return { estado: result.status, contrato: typeof direccion === 'string' && StrKey.isValidContract(direccion) ? direccion : null };
 }
