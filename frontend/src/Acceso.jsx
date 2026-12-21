@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { createClient } from '@supabase/supabase-js';
 import { EstadoRenova, RevisionesFundacion } from './Renova.jsx';
 import { BorradorCampana } from './Campana.jsx';
@@ -47,6 +48,8 @@ async function cargarPanel() {
 }
 
 export default function Acceso() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [session, setSession] = useState(undefined);
   const [panel, setPanel] = useState(null);
   const [error, setError] = useState('');
@@ -57,12 +60,17 @@ export default function Acceso() {
   useEffect(() => {
     if (!auth) return;
     const { data } = auth.onAuthStateChange((_event, next) => {
-      history.replaceState(null, '', next ? '/panel' : '/login');
-      document.title = next ? 'Mi espacio | Cauce' : 'Iniciar sesión | Cauce';
       setSession(next);
     });
     return () => data.subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    if (session === undefined) return;
+    const destino = session ? '/panel' : '/login';
+    if (pathname !== destino) navigate(destino, { replace: true });
+    document.title = session ? 'Mi espacio | Cauce' : 'Iniciar sesión | Cauce';
+    return () => { document.title = 'Cauce | De las ideas al impacto'; };
+  }, [session, pathname, navigate]);
   useEffect(() => {
     let active = true;
     setPanel(null);
@@ -206,7 +214,7 @@ export default function Acceso() {
         <Testnet slug={c.slug} rol="fundacion" api={api} evidencias={panel.evidencias.filter(e => e.campana_id === c.id)} />
       </article>)}
     </>}
-    {panel?.rol === 'donante' && <a href="/campanas/tambores-y-sonido">Ver campaña de tambores y sonido</a>}
+    {panel?.rol === 'donante' && <Link to="/campanas/tambores-y-sonido">Ver campaña de tambores y sonido</Link>}
     {mensaje && <p role="status">{mensaje}</p>}
     {error && <p role="alert">{error}</p>}
     {error && !panel && <button onClick={() => setIntento(i => i + 1)}>Reintentar</button>}
